@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Group chat
+    url: https://github.com/hoolimans/streamzone/discussions
+    about: For quick questions and general discussion, use the group chat or open a discussion.
