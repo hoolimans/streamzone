@@ -1,3 +1,5 @@
+// Light/dark/system theme helper. initializeTheme() runs in app.ts on page load and toggles the `dark` class on <html>.
+
 import type { ComputedRef, Ref } from 'vue';
 import { computed, onMounted, ref } from 'vue';
 import type { Appearance, ResolvedAppearance } from '@/types';

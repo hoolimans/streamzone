@@ -1,3 +1,5 @@
+// Tiny helpers shared by components. `cn()` merges Tailwind class strings cleanly (clsx + tailwind-merge).
+
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { clsx } from 'clsx';
 import type { ClassValue } from 'clsx';

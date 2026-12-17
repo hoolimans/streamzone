@@ -1,5 +1,7 @@
 <?php
 
+// Reusable validation rules for new passwords and for confirming the current password. Mixed into Fortify actions and settings Form Requests.
+
 namespace App\Concerns;
 
 use Illuminate\Contracts\Validation\ValidationRule;

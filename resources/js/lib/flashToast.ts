@@ -1,3 +1,5 @@
+// Listens for toast messages sent from Laravel (Inertia::flash('toast', ...)) and shows them with vue-sonner.
+
 import { router } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
 import type { FlashToast } from '@/types/ui';

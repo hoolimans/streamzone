@@ -1,5 +1,7 @@
 <?php
 
+// The "create a new user" step Fortify runs when someone registers. Validates input, then inserts the user (the password is hashed automatically by the model cast).
+
 namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;

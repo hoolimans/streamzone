@@ -1,5 +1,7 @@
 <?php
 
+// The "save a new password" step Fortify runs after someone clicks a password-reset link.
+
 namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;

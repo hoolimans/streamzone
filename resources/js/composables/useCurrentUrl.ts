@@ -1,3 +1,5 @@
+// Reusable reactive helper for the current page URL — used to highlight the active link in the navigation bar.
+
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { usePage } from '@inertiajs/vue3';
 import type { ComputedRef, DeepReadonly } from 'vue';

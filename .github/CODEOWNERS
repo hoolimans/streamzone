@@ -1,0 +1,22 @@
+# Default owners for everything in the repo (whole team)
+* @pempho-k @YNCO10 @Cyber-prince-k @Rowl1738 @Nlerealest
+
+# Backend team — Laravel, database, Filament admin
+/app/Modules/   @pempho-k @YNCO10
+/app/Models/    @pempho-k @YNCO10
+/app/Http/      @pempho-k @YNCO10
+/app/Actions/   @pempho-k @YNCO10
+/app/Concerns/  @pempho-k @YNCO10
+/app/Providers/ @pempho-k @YNCO10
+/routes/        @pempho-k @YNCO10
+/database/      @pempho-k @YNCO10
+/config/        @pempho-k @YNCO10
+/bootstrap/     @pempho-k @YNCO10
+/tests/         @pempho-k @YNCO10
+
+# Frontend team — Vue, TypeScript, Tailwind
+/resources/js/  @Cyber-prince-k @Rowl1738 @Nlerealest
+/resources/css/ @Cyber-prince-k @Rowl1738 @Nlerealest
+
+# Docs and API spec — anyone can review
+/docs/          @pempho-k @YNCO10 @Cyber-prince-k @Rowl1738 @Nlerealest

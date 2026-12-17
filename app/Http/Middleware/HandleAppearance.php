@@ -1,5 +1,7 @@
 <?php
 
+// Reads the light/dark theme cookie so the HTML shell can set the right theme before Vue even loads.
+
 namespace App\Http\Middleware;
 
 use Closure;

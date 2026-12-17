@@ -1,5 +1,7 @@
 <?php
 
+// Form Request for PUT /settings/password: requires the current password plus a confirmed new password.
+
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\PasswordValidationRules;

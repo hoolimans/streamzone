@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Shows a red validation message under a form field. It stays hidden when the message is empty/undefined.
+
 defineProps<{
     message?: string;
 }>();

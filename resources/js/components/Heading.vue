@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Small reusable heading block: a title and optional muted description used at the top of pages.
+
 type Props = {
     title: string;
     description?: string;

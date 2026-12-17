@@ -1,42 +1,45 @@
+// Frontend entry point (loaded by resources/views/app.blade.php).
+// It boots the Inertia app, picks which layout wraps each page,
+// restores the light/dark theme and listens for toast messages from Laravel.
+
 import { createInertiaApp } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
+import PublicLayout from '@/layouts/PublicLayout.vue';
+import StreamZoneLayout from '@/layouts/StreamZoneLayout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+// Used in the browser tab title: "MovieNight - StreamZone".
+const appName = import.meta.env.VITE_APP_NAME || 'StreamZone';
 
 void createInertiaApp({
+    // Every page gets a title like "Page title - StreamZone" via <Head title="..." />.
     title: (title) => (title ? `${title} - ${appName}` : appName),
+
+    // Laravel sends a page name like "movienight/Index". That name tells us
+    // which component file to load (resources/js/pages/movienight/Index.vue)
+    // and which layout to wrap around it.
     layout: (name) => {
-        switch (true) {
-            case name === 'Welcome':
-                return null;
-            case name.startsWith('auth/'):
-                return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
-            default:
-                return AppLayout;
+        // Public boundary: landing page + login/register/password screens.
+        if (name.startsWith('public/')) {
+            return PublicLayout;
         }
+
+        // Everything else is the authenticated user side (StreamZone hub,
+        // account settings, MovieNight pages) and shares one navigation bar.
+        // The admin panel is separate: it's Filament at /admin (no Vue pages).
+        return StreamZoneLayout;
     },
-    withApp: (app) => {
-        app.directive('focus', {
-            mounted: (el: HTMLElement, shouldFocus) => {
-                if (shouldFocus.value !== false) {
-                    el.focus();
-                }
-            },
-        });
-    },
+
+    // The thin emerald bar that appears at the top of the tab while a new
+    // page is loading.
     progress: {
-        color: '#4B5563',
+        color: '#059669',
     },
 });
 
-// This will set light / dark mode on page load...
+// Reads the saved theme (or system preference) and toggles the `dark` class.
 initializeTheme();
 
-// This will listen for flash toast data from the server...
+// Listens for `Inertia::flash('toast', ...)` messages from Laravel and shows
+// them as popup toasts (vue-sonner).
 initializeFlashToast();

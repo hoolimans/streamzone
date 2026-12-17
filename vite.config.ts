@@ -1,3 +1,8 @@
+// Vite configuration: the frontend build tool and dev server.
+// Plugins: Inertia (page detection), Tailwind (CSS), Vue (single-file
+// components), Laravel (hot reload + asset paths), Wayfinder (route helpers).
+// You normally don't need to change this file.
+
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';

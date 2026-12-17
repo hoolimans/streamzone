@@ -1,5 +1,7 @@
 <?php
 
+// App-wide defaults: immutable dates, destructive-command protection in production, and the default password rules.
+
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;

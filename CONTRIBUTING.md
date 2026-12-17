@@ -2,6 +2,24 @@
 
 Thanks for helping build StreamZone! This guide keeps us from stepping on each other's toes.
 
+## 0. Who's who
+
+| Area                                                   | People                  | GitHub                                        |
+| ------------------------------------------------------ | ----------------------- | --------------------------------------------- |
+| **Backend** — Laravel, database, Filament admin, tests | Pempho, Yankho          | `@pempho-k`, `@YNCO10`                        |
+| **Frontend** — Vue, TypeScript, Tailwind, UX           | Prince, Rowland, Nelson | `@Cyber-prince-k`, `@Rowl1738`, `@Nlerealest` |
+
+You're encouraged to help anywhere, but `.github/CODEOWNERS` auto-requests the pair that owns each area
+(`app/`, `routes/`, `database/`, `config/` → backend team; `resources/js/`, `resources/css/` → frontend
+pair). If a PR touches both halves (a new page + its controller), get one review from each team.
+
+**How we review:** at least **1 approving review** is required (stale approvals are dismissed when new
+commits are pushed). Reviewers: be kind and specific; authors: keep PRs small and answer questions on
+the same branch. CI (`ci` status check) must be green before merging — we use **Squash and merge** only.
+
+General team guides (installation, backend, frontend, how the halves connect, GitHub workflow) are
+shared privately and are **not committed** to this repo — ask Pempho for the latest copies.
+
 ## 1. Set up
 
 Follow [README.md](README.md#getting-started). You should be able to run the app and `composer test` before you start.
@@ -58,6 +76,8 @@ npm run types:check    # Vue/TypeScript types
 ```
 
 Add or update tests for the behaviour you changed. Database changes must be new migrations — never edit an old migration that's already on `main`.
+
+If you add or change an endpoint, update `docs/api/openapi.yaml` too (it powers the Swagger UI at `/api-docs`).
 
 ## 6. Pull requests
 

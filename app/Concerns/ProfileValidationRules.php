@@ -1,5 +1,7 @@
 <?php
 
+// Reusable validation rules for a user's name and email. A "concern" (trait) is a bundle of methods we mix into classes that need the same rules.
+
 namespace App\Concerns;
 
 use App\Models\User;

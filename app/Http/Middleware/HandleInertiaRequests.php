@@ -1,5 +1,7 @@
 <?php
 
+// Runs on every web request and decides which props are shared with EVERY Inertia page (the app name and the logged-in user). Read them in Vue with usePage().props.
+
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
@@ -41,7 +43,6 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
 }

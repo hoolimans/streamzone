@@ -1,5 +1,7 @@
 <?php
 
+// Form Request for PATCH /settings/profile. Laravel validates the request with these rules BEFORE the controller method runs, and redirects back with errors if it fails.
+
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;

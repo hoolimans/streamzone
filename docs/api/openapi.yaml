@@ -1,0 +1,1037 @@
+openapi: 3.0.3
+info:
+    title: StreamZone Web API
+    version: 0.1.0
+    description: |
+        StreamZone is an **Inertia monolith**: Laravel handles every URL and returns either a Vue page
+        (with JSON props) or a redirect/stream. There is no separate JSON API; this document describes the
+        web endpoints the frontend talks to so both teams share one reference.
+
+        ### How the responses work
+        - Inertia page routes return **HTML** on a normal first visit and **JSON**
+          (`{ component, props, url, version }`) when the request carries `X-Inertia: true` (Inertia does
+          this automatically for `<Link>` clicks and `useForm` submissions).
+        - Form/action routes answer with **302 redirects** (followed automatically by Inertia) or
+          **422 validation errors** (shown as `form.errors` on the page).
+        - Streaming routes return **video/mp4** with support for HTTP `Range` (200 or 206).
+
+        ### Authentication
+        - Users log in through Fortify on the default `web` guard. The browser stores a session cookie
+          (`streamzone-session`) that is sent automatically with every request, including `<video>` streams.
+        - State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) must send the CSRF token. Inertia reads
+          the `XSRF-TOKEN` cookie and sends it as the `X-XSRF-TOKEN` header automatically.
+        - In Swagger UI "Try it out" works for `GET` requests once you are logged in in the same browser
+          (same-origin cookies). For write requests, do them through the app UI or a tool that sends the
+          XSRF header.
+        - The admin panel (`/admin`) is a separate Filament application on the `admin` guard with its own
+          `admins` table and login; it is not covered by these user endpoints.
+    contact:
+        name: StreamZone team
+servers:
+    - url: http://localhost:8000
+      description: Local development
+tags:
+    - name: Public
+      description: Landing page and interactive API docs
+    - name: Auth (Fortify)
+      description: User registration, login, password reset and verification
+    - name: User interface
+      description: Authenticated StreamZone pages
+    - name: Account settings
+      description: Profile and password management
+    - name: MovieNight — Catalog
+      description: Official library, previews and personal uploads
+    - name: MovieNight — Rooms
+      description: Watch rooms, invitations and the video player stream
+    - name: Admin (Filament)
+      description: Separate admin panel (HTML, admin guard)
+
+security:
+    - sessionCookie: []
+
+components:
+    securitySchemes:
+        sessionCookie:
+            type: apiKey
+            in: cookie
+            name: streamzone-session
+            description: Session cookie set after `POST /login`.
+        xsrfToken:
+            type: apiKey
+            in: header
+            name: X-XSRF-TOKEN
+            description: CSRF token Inertia copies from the `XSRF-TOKEN` cookie for write requests.
+        adminSession:
+            type: apiKey
+            in: cookie
+            name: streamzone-session
+            description: Admin session cookie (authenticated on the `admin` guard via `/admin/login`).
+
+    schemas:
+        User:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                name:
+                    type: string
+                    example: Pempho
+                email:
+                    type: string
+                    format: email
+                    example: pemphomacksonkapulula@gmail.com
+                email_verified_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                created_at:
+                    type: string
+                    format: date-time
+                updated_at:
+                    type: string
+                    format: date-time
+
+        MovieSummary:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                title:
+                    type: string
+                    example: Big Buck Bunny
+                slug:
+                    type: string
+                    example: big-buck-bunny
+                synopsis:
+                    type: string
+                    nullable: true
+                poster_path:
+                    type: string
+                    nullable: true
+                duration_seconds:
+                    type: integer
+                    nullable: true
+                    example: 10
+                year:
+                    type: integer
+                    nullable: true
+                    example: 2008
+                genre:
+                    type: string
+                    nullable: true
+                    example: Animation
+                preview_url:
+                    type: string
+                    nullable: true
+                    description: URL of the preview stream for catalog cards (`null` while processing).
+                    example: /movies/big-buck-bunny/preview
+
+        MovieDetail:
+            allOf:
+                - $ref: '#/components/schemas/MovieSummary'
+                - type: object
+                  properties:
+                      status:
+                          type: string
+                          enum: [processing, ready, failed]
+                      visibility:
+                          type: string
+                          enum: [public, private]
+                      owner:
+                          type: object
+                          nullable: true
+                          properties:
+                              id:
+                                  type: integer
+                              name:
+                                  type: string
+
+        PaginationLinks:
+            type: object
+            properties:
+                data:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/MovieSummary'
+                links:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            url:
+                                type: string
+                                nullable: true
+                            label:
+                                type: string
+                            active:
+                                type: boolean
+                current_page:
+                    type: integer
+                last_page:
+                    type: integer
+                total:
+                    type: integer
+
+        Room:
+            type: object
+            properties:
+                code:
+                    type: string
+                    example: NIGHT-7K2QAB
+                name:
+                    type: string
+                    nullable: true
+                    example: Big Buck Bunny
+                kind:
+                    type: string
+                    enum: [party, personal]
+                status:
+                    type: string
+                    enum: [waiting, playing, ended]
+                is_playing:
+                    type: boolean
+                position_seconds:
+                    type: number
+                    example: 12.5
+                state_updated_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                host:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                        name:
+                            type: string
+
+        RoomMember:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    description: User id
+                name:
+                    type: string
+                role:
+                    type: string
+                    enum: [host, guest]
+
+        RoomPageProps:
+            type: object
+            description: Props delivered to `resources/js/pages/movienight/Room.vue`.
+            properties:
+                room:
+                    $ref: '#/components/schemas/Room'
+                movie:
+                    $ref: '#/components/schemas/MovieSummary'
+                members:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RoomMember'
+                isHost:
+                    type: boolean
+                    description: True when the current user can control playback.
+                shareUrl:
+                    type: string
+                    nullable: true
+                    example: http://localhost:8000/invitations/4f2c...
+                streamUrl:
+                    type: string
+                    nullable: true
+                    example: /rooms/NIGHT-7K2QAB/stream
+
+        ValidationError:
+            type: object
+            properties:
+                message:
+                    type: string
+                    example: The title field is required.
+                errors:
+                    type: object
+                    additionalProperties:
+                        type: array
+                        items:
+                            type: string
+
+        InertiaPage:
+            type: object
+            description: 'Inertia JSON payload (when the request sends `X-Inertia: true`).'
+            properties:
+                component:
+                    type: string
+                    example: movienight/Index
+                props:
+                    type: object
+                url:
+                    type: string
+                    example: /movies
+                version:
+                    type: string
+
+    responses:
+        RedirectToLogin:
+            description: Guest — redirected to `/login` (302).
+        NotFound:
+            description: Not found. Private movies and rooms intentionally answer 404 to hide their existence.
+        ValidationFailed:
+            description: Validation failed. Inertia converts these errors into `form.errors` (422 for JSON requests, or a redirect back with errors).
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ValidationError'
+
+paths:
+    /:
+        get:
+            tags: [Public]
+            summary: Landing page
+            description: Renders `pages/public/Home.vue` with `PublicLayout`. Works for guests and logged-in users.
+            security: []
+            responses:
+                '200':
+                    description: Inertia page `public/Home`.
+                    content:
+                        text/html:
+                            schema:
+                                type: string
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InertiaPage'
+
+    /api-docs:
+        get:
+            tags: [Public]
+            summary: Interactive API documentation (Swagger UI)
+            description: This page. Loads `docs/api/openapi.yaml`.
+            security: []
+            responses:
+                '200':
+                    description: Swagger UI HTML page.
+
+    /api-docs/openapi.yaml:
+        get:
+            tags: [Public]
+            summary: Raw OpenAPI specification
+            security: []
+            responses:
+                '200':
+                    description: OpenAPI 3.0 YAML document.
+                    content:
+                        application/yaml:
+                            schema:
+                                type: string
+
+    # ---------------------------------------------------------------------------
+    # Auth (Fortify)
+    # ---------------------------------------------------------------------------
+    /login:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Login page
+            security: []
+            description: Renders `pages/public/auth/Login.vue` with props `status` and `canResetPassword`.
+            responses:
+                '200':
+                    description: Inertia page `public/auth/Login`.
+                '302':
+                    description: Already logged in — redirected to `/dashboard`.
+        post:
+            tags: [Auth (Fortify)]
+            summary: Log in
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email, password]
+                            properties:
+                                email:
+                                    type: string
+                                    format: email
+                                password:
+                                    type: string
+                                    format: password
+                                remember:
+                                    type: boolean
+            responses:
+                '302':
+                    description: Success → redirect to `/dashboard` (or `/two-factor-challenge` when 2FA is enabled).
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /register:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Registration page
+            security: []
+            responses:
+                '200':
+                    description: Inertia page `public/auth/Register` with prop `passwordRules`.
+        post:
+            tags: [Auth (Fortify)]
+            summary: Create an account
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                [name, email, password, password_confirmation]
+                            properties:
+                                name:
+                                    type: string
+                                    example: Prince Kamanga
+                                email:
+                                    type: string
+                                    format: email
+                                password:
+                                    type: string
+                                    format: password
+                                password_confirmation:
+                                    type: string
+                                    format: password
+            responses:
+                '302':
+                    description: Account created and logged in → `/dashboard` (unverified users are sent to `/email/verify`).
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /logout:
+        post:
+            tags: [Auth (Fortify)]
+            summary: Log out
+            responses:
+                '302':
+                    description: Session ended → redirect to `/`.
+
+    /forgot-password:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Forgot-password page
+            security: []
+            responses:
+                '200':
+                    description: Inertia page `public/auth/ForgotPassword`.
+        post:
+            tags: [Auth (Fortify)]
+            summary: Send password reset link
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email]
+                            properties:
+                                email:
+                                    type: string
+                                    format: email
+            responses:
+                '302':
+                    description: Reset link queued (in local dev it is written to `storage/logs/laravel.log`).
+
+    /reset-password/{token}:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Reset-password page
+            security: []
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                '200':
+                    description: Inertia page `public/auth/ResetPassword` with props `email`, `token`, `passwordRules`.
+
+    /reset-password:
+        post:
+            tags: [Auth (Fortify)]
+            summary: Set a new password
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                [token, email, password, password_confirmation]
+                            properties:
+                                token:
+                                    type: string
+                                email:
+                                    type: string
+                                    format: email
+                                password:
+                                    type: string
+                                    format: password
+                                password_confirmation:
+                                    type: string
+                                    format: password
+            responses:
+                '302':
+                    description: Password reset → `/login` with a status message.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /email/verify:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Verify-email notice page
+            responses:
+                '200':
+                    description: Inertia page `public/auth/VerifyEmail`.
+                '302':
+                    description: Already verified → `/dashboard`.
+
+    /email/verify/{id}/{hash}:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Verification link target
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                - name: hash
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                '302':
+                    description: Email verified → `/dashboard?verified=1`.
+
+    /email/verification-notification:
+        post:
+            tags: [Auth (Fortify)]
+            summary: Resend verification email
+            responses:
+                '302':
+                    description: Back to `/email/verify` with status `verification-link-sent`.
+
+    /user/confirm-password:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Confirm-password page
+            responses:
+                '200':
+                    description: Inertia page `public/auth/ConfirmPassword`.
+        post:
+            tags: [Auth (Fortify)]
+            summary: Confirm current password
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [password]
+                            properties:
+                                password:
+                                    type: string
+                                    format: password
+            responses:
+                '302':
+                    description: Confirmed → redirect to intended page (e.g. `/settings/security`).
+
+    /two-factor-challenge:
+        get:
+            tags: [Auth (Fortify)]
+            summary: Two-factor challenge page
+            security: []
+            responses:
+                '200':
+                    description: Inertia page `public/auth/TwoFactorChallenge`.
+        post:
+            tags: [Auth (Fortify)]
+            summary: Submit a 2FA code or recovery code
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                code:
+                                    type: string
+                                    example: '123456'
+                                recovery_code:
+                                    type: string
+                                    example: ABCD-EFGH
+            responses:
+                '302':
+                    description: Verified → `/dashboard`.
+
+    # ---------------------------------------------------------------------------
+    # User interface
+    # ---------------------------------------------------------------------------
+    /dashboard:
+        get:
+            tags: [User interface]
+            summary: StreamZone hub (module cards)
+            description: Renders `pages/Dashboard.vue` with props `name`, `auth.user`, `sidebarOpen`.
+            responses:
+                '200':
+                    description: Inertia page `Dashboard`.
+                '302':
+                    $ref: '#/components/responses/RedirectToLogin'
+
+    # ---------------------------------------------------------------------------
+    # Account settings
+    # ---------------------------------------------------------------------------
+    /settings:
+        get:
+            tags: [Account settings]
+            summary: Redirect to profile settings
+            responses:
+                '302':
+                    description: Redirect to `/settings/profile`.
+
+    /settings/profile:
+        get:
+            tags: [Account settings]
+            summary: Account profile page
+            responses:
+                '200':
+                    description: Inertia page `app/Profile` with props `mustVerifyEmail`, `status`.
+        patch:
+            tags: [Account settings]
+            summary: Update name and email
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [name, email]
+                            properties:
+                                name:
+                                    type: string
+                                    maxLength: 255
+                                email:
+                                    type: string
+                                    format: email
+            responses:
+                '302':
+                    description: Redirect back to `/settings/profile` (email changes require re-verification).
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+        delete:
+            tags: [Account settings]
+            summary: Delete the account
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [password]
+                            properties:
+                                password:
+                                    type: string
+                                    format: password
+            responses:
+                '302':
+                    description: Account deleted and logged out → `/`.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /settings/security:
+        get:
+            tags: [Account settings]
+            summary: Security page (change password)
+            description: Requires a recently confirmed password, otherwise redirects to `/user/confirm-password`.
+            responses:
+                '200':
+                    description: Inertia page `app/Security` with prop `passwordRules`.
+                '302':
+                    description: Redirect to `/user/confirm-password` when confirmation is needed.
+
+    /settings/password:
+        put:
+            tags: [Account settings]
+            summary: Change password
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                [
+                                    current_password,
+                                    password,
+                                    password_confirmation,
+                                ]
+                            properties:
+                                current_password:
+                                    type: string
+                                    format: password
+                                password:
+                                    type: string
+                                    format: password
+                                password_confirmation:
+                                    type: string
+                                    format: password
+            responses:
+                '302':
+                    description: Redirect back to `/settings/security`.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+                '429':
+                    description: Too many attempts (throttled to 6 per minute).
+
+    # ---------------------------------------------------------------------------
+    # MovieNight
+    # ---------------------------------------------------------------------------
+    /movies:
+        get:
+            tags: [MovieNight — Catalog]
+            summary: Catalog of official movies
+            description: |
+                Renders `pages/movienight/Index.vue`. Only public + ready movies are listed.
+                Prop: `movies` — a paginator of `MovieSummary` (includes `preview_url` for the card hover preview).
+            responses:
+                '200':
+                    description: Inertia page `movienight/Index`.
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/InertiaPage'
+                                    - type: object
+                                      properties:
+                                          props:
+                                              type: object
+                                              properties:
+                                                  movies:
+                                                      $ref: '#/components/schemas/PaginationLinks'
+                '302':
+                    $ref: '#/components/responses/RedirectToLogin'
+        post:
+            tags: [MovieNight — Catalog]
+            summary: Upload a personal video and open its private room
+            description: |
+                Creates a private `Movie` (`visibility = private`, `status = processing`, owner = you) and a
+                personal `WatchRoom` with you as host, plus a shareable invitation link. Redirects to the new room.
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required: [title, video, rights]
+                            properties:
+                                title:
+                                    type: string
+                                    maxLength: 120
+                                    example: Friday night movie
+                                video:
+                                    type: string
+                                    format: binary
+                                    description: MP4 / QuickTime file, max 2 GB.
+                                rights:
+                                    type: boolean
+                                    description: Must be truthy — "I own this video or have permission to share it".
+            responses:
+                '302':
+                    description: Redirect to `/rooms/{code}` for the new personal room.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /movies/upload:
+        get:
+            tags: [MovieNight — Catalog]
+            summary: Personal upload page
+            description: Renders `pages/movienight/Upload.vue`.
+            responses:
+                '200':
+                    description: Inertia page `movienight/Upload`.
+
+    /movies/{movie}:
+        get:
+            tags: [MovieNight — Catalog]
+            summary: Movie detail page
+            description: |
+                Renders `pages/movienight/Show.vue`. Public movies are visible to any logged-in user; private
+                uploads are visible only to their owner or members of its room (others get **404**).
+                Props: `movie` (`MovieDetail`, including `preview_url`), `can` (`startRoom`, `update`, `delete`).
+            parameters:
+                - name: movie
+                  in: path
+                  required: true
+                  description: The movie's `slug` (route-model binding).
+                  schema:
+                      type: string
+                  example: big-buck-bunny
+            responses:
+                '200':
+                    description: Inertia page `movienight/Show`.
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /movies/{movie}/preview:
+        get:
+            tags: [MovieNight — Catalog]
+            summary: Stream the movie preview (video bytes)
+            description: |
+                Streams the movie file from the private `local` disk for catalog-card previews and the detail
+                page. Any user who can view the movie may call it. Supports `Range` requests (206).
+            parameters:
+                - name: movie
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: big-buck-bunny
+                - name: Range
+                  in: header
+                  required: false
+                  schema:
+                      type: string
+                      example: bytes=0-1023
+            responses:
+                '200':
+                    description: Full video stream.
+                    content:
+                        video/mp4:
+                            schema:
+                                type: string
+                                format: binary
+                '206':
+                    description: Partial content — requested byte range.
+                    content:
+                        video/mp4:
+                            schema:
+                                type: string
+                                format: binary
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '416':
+                    description: Range not satisfiable.
+
+    /movies/{movie}/rooms:
+        post:
+            tags: [MovieNight — Rooms]
+            summary: Start a MovieNight room for a movie
+            description: |
+                Creates a `party` room for a public, ready movie. You become the host, get a host
+                membership and an invite link is generated. Redirects to the room.
+            parameters:
+                - name: movie
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: big-buck-bunny
+            responses:
+                '302':
+                    description: Redirect to `/rooms/{code}`.
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /rooms/{watchRoom}:
+        get:
+            tags: [MovieNight — Rooms]
+            summary: Watch room page
+            description: |
+                Renders `pages/movienight/Room.vue` for the host or an active member (everyone else gets 404).
+                Props: `room`, `movie`, `members`, `isHost`, `shareUrl`, `streamUrl` (see `RoomPageProps`).
+            parameters:
+                - name: watchRoom
+                  in: path
+                  required: true
+                  description: The room code (route-model binding via `WatchRoom::getRouteKeyName()`).
+                  schema:
+                      type: string
+                  example: NIGHT-7K2QAB
+            responses:
+                '200':
+                    description: Inertia page `movienight/Room`.
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/InertiaPage'
+                                    - type: object
+                                      properties:
+                                          props:
+                                              $ref: '#/components/schemas/RoomPageProps'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /rooms/{watchRoom}/stream:
+        get:
+            tags: [MovieNight — Rooms]
+            summary: Stream the room's video (host and members only)
+            description: |
+                Streams the room's movie file from the private disk. The browser sends the session cookie
+                automatically when the `<video>` element loads this URL. Supports `Range` requests (206).
+            parameters:
+                - name: watchRoom
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: NIGHT-7K2QAB
+                - name: Range
+                  in: header
+                  required: false
+                  schema:
+                      type: string
+                      example: bytes=0-1023
+            responses:
+                '200':
+                    description: Full video stream.
+                    content:
+                        video/mp4:
+                            schema:
+                                type: string
+                                format: binary
+                '206':
+                    description: Partial content — requested byte range.
+                    content:
+                        video/mp4:
+                            schema:
+                                type: string
+                                format: binary
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '416':
+                    description: Range not satisfiable.
+
+    /rooms/{watchRoom}/playback:
+        patch:
+            tags: [MovieNight — Rooms]
+            summary: Update playback state (host only)
+            description: |
+                Saves the authoritative playback state on the room. Only the host may call it (others get 403).
+                This is the HTTP half of sync; real-time broadcasting via Reverb is planned.
+            parameters:
+                - name: watchRoom
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: NIGHT-7K2QAB
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [action, position]
+                            properties:
+                                action:
+                                    type: string
+                                    enum: [play, pause, seek]
+                                position:
+                                    type: number
+                                    minimum: 0
+                                    description: Current playback position in seconds.
+            responses:
+                '302':
+                    description: Redirect back to the room.
+                '403':
+                    description: Not the host.
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '409':
+                    description: Room has ended.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /rooms/{watchRoom}/end:
+        post:
+            tags: [MovieNight — Rooms]
+            summary: End the session (host only)
+            description: Marks the room as ended. Redirects to `/movies`.
+            parameters:
+                - name: watchRoom
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: NIGHT-7K2QAB
+            responses:
+                '302':
+                    description: Redirect to `/movies`.
+                '403':
+                    description: Not the host.
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /invitations/{token}:
+        get:
+            tags: [MovieNight — Rooms]
+            summary: Accept a room invitation
+            description: |
+                Adds the logged-in user to the room as a member (or updates their existing membership),
+                marks the invitation as accepted and redirects to the room.
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: 4f2c9b0e7a1d...
+            responses:
+                '302':
+                    description: Redirect to `/rooms/{code}`.
+                '404':
+                    description: Unknown token.
+                '410':
+                    description: Invitation expired.
+
+    # ---------------------------------------------------------------------------
+    # Admin (Filament) — separate guard/table, HTML only
+    # ---------------------------------------------------------------------------
+    /admin:
+        get:
+            tags: [Admin (Filament)]
+            summary: Admin dashboard (Filament)
+            description: |
+                Filament dashboard with the `MovieNightStats` widget. Requires an **Admin** account
+                (`admins` table, `admin` guard). Regular users are redirected to `/admin/login`.
+            security:
+                - adminSession: []
+            responses:
+                '200':
+                    description: Filament dashboard HTML.
+                '302':
+                    description: Not authenticated as admin → `/admin/login`.
+
+    /admin/login:
+        get:
+            tags: [Admin (Filament)]
+            summary: Admin login page
+            security: []
+            responses:
+                '200':
+                    description: Filament login HTML page.
+
+    /admin/movies:
+        get:
+            tags: [Admin (Filament)]
+            summary: Manage movies (Filament resource list)
+            description: List/search/filter every movie. Create/edit pages use the same prefix (`/admin/movies/create`, `/admin/movies/{id}/edit`).
+            security:
+                - adminSession: []
+            responses:
+                '200':
+                    description: Filament list page HTML.
+                '302':
+                    description: → `/admin/login`.
