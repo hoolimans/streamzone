@@ -2,6 +2,7 @@
 
 // Public landing page, Swagger API docs, and the logged-in StreamZone hub. Module URLs (MovieNight, future Matches…) live in their own module Routes files.
 
+use App\Http\Controllers\UserInvitationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,6 +14,12 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::inertia('/', 'public/Home')->name('home');
+
+// User invite workflow (public): an invited person opens this link, sets a
+// name + password and gets a regular StreamZone user account. Invitations
+// themselves are created by admins in the Filament panel (User Invitations).
+Route::get('invite/{token}', [UserInvitationController::class, 'show'])->name('user-invitations.accept');
+Route::post('invite/{token}', [UserInvitationController::class, 'store'])->name('user-invitations.accept.store');
 
 // Interactive API reference (Swagger UI) + the raw OpenAPI spec it loads.
 Route::view('api-docs', 'api-docs')->name('api-docs');

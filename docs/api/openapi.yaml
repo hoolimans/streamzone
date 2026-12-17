@@ -43,6 +43,8 @@ tags:
       description: Official library, previews and personal uploads
     - name: MovieNight — Rooms
       description: Watch rooms, invitations and the video player stream
+    - name: User invitations
+      description: Public link an admin shares so a new person can create a regular user account
     - name: Admin (Filament)
       description: Separate admin panel (HTML, admin guard)
 
@@ -997,6 +999,66 @@ paths:
                     description: Invitation expired.
 
     # ---------------------------------------------------------------------------
+    # User invitations
+    # ---------------------------------------------------------------------------
+    /invite/{token}:
+        get:
+            tags: [User invitations]
+            summary: Invitation acceptance page
+            description: |
+                Public page for an invite created by an admin under **User Invitations** in the admin panel.
+                Shows the invited email and a form to choose a name + password. Used, expired or taken
+                emails still render the page with a friendly explanation.
+            security: []
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: 4f2c9b0e7a1d...
+            responses:
+                '200':
+                    description: Invitation HTML page (form, or an explanation when the link is unusable).
+                '404':
+                    description: Unknown token.
+        post:
+            tags: [User invitations]
+            summary: Accept an invitation and create a user account
+            description: |
+                Creates a regular account in `users` with the invited email (marked as email-verified),
+                marks the invitation as accepted, logs the new user in on the `web` guard and redirects to
+                `/dashboard`. Used/expired invitations and emails that already have an account are refused.
+            security: []
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            requestBody:
+                required: true
+                content:
+                    application/x-www-form-urlencoded:
+                        schema:
+                            type: object
+                            required: [name, password, password_confirmation]
+                            properties:
+                                name:
+                                    type: string
+                                    example: Thandiwe Banda
+                                password:
+                                    type: string
+                                    format: password
+                                password_confirmation:
+                                    type: string
+                                    format: password
+            responses:
+                '302':
+                    description: Account created and logged in → `/dashboard`.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+    # ---------------------------------------------------------------------------
     # Admin (Filament) — separate guard/table, HTML only
     # ---------------------------------------------------------------------------
     /admin:
@@ -1028,6 +1090,21 @@ paths:
             tags: [Admin (Filament)]
             summary: Manage movies (Filament resource list)
             description: List/search/filter every movie. Create/edit pages use the same prefix (`/admin/movies/create`, `/admin/movies/{id}/edit`).
+            security:
+                - adminSession: []
+            responses:
+                '200':
+                    description: Filament list page HTML.
+                '302':
+                    description: → `/admin/login`.
+
+    /admin/user-invitations:
+        get:
+            tags: [Admin (Filament)]
+            summary: Invite users (Filament resource list)
+            description: |
+                List of user invitations with a copyable `/invite/{token}` link per row and its status
+                (pending / accepted / expired). Create page: `/admin/user-invitations/create`.
             security:
                 - adminSession: []
             responses:

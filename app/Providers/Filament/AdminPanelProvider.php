@@ -41,6 +41,10 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Emerald,
             ])
             ->discoverResources(
+                in: app_path('Filament/Resources'),
+                for: 'App\\Filament\\Resources',
+            )
+            ->discoverResources(
                 in: app_path('Modules/MovieNight/Filament/Resources'),
                 for: 'App\\Modules\\MovieNight\\Filament\\Resources',
             )

@@ -31,6 +31,7 @@ And the team (admins) should be able to:
 
 - **Sign in to a separate admin panel** — _available at `/admin` (Filament)_
 - **Publish/manage the official movie library and see platform stats** — _available_
+- **Invite new users by email** — _available: User Invitations in the admin panel creates a shareable `/invite/{token}` link that lets the person set a name + password and get a regular account_
 - **Moderate content and keep the platform legal and safe** — _planned_
 
 ### What StreamZone is **not**
@@ -75,7 +76,7 @@ There is no single "correct" answer waiting in a tutorial. Try the obvious appro
 | **Live chat / comments**   | 📋 planned     | Real-time match and room chat (Laravel Reverb + Echo)                                                                                                                                                                         |
 | **Friends & community**    | 📋 planned     | Friend requests, friends list, presence ("friends watching")                                                                                                                                                                  |
 | **Notifications**          | 📋 planned     | Friend requests, match starting, replies                                                                                                                                                                                      |
-| **Admin panel (Filament)** | ✅ scaffold    | `/admin` on a separate admin guard: dashboard stats, official movie CRUD                                                                                                                                                      |
+| **Admin panel (Filament)** | ✅ scaffold    | `/admin` on a separate admin guard: dashboard stats, official movie CRUD, and User Invitations (email invite → `/invite/{token}` → new user account)                                                                          |
 
 Detailed specs live in [`docs/specs/movienight.md`](docs/specs/movienight.md).
 

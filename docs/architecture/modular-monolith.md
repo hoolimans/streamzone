@@ -98,6 +98,10 @@ provider, and UI primitives in `resources/js/components/ui/`.
     - `/admin` — dashboard with `MovieNightStats` widget (movies, official, personal uploads, active rooms)
     - `/admin/movies` — list/search/filter all movies; create official movie (sets slug, `ready`, `public`,
       owner null); edit; delete
+- `/admin/user-invitations` — invite a new **user** by email; the list shows a copyable `/invite/{token}`
+  link. Opening it lets the person set a name + password, creates a regular account in `users`
+  (already email-verified) and logs them in at `/dashboard`. Unused/expired invites can be deleted.
+  Admin accounts are provisioned directly (seeded / `make:filament-user`), not invited.
 - **Account** `/settings/profile` (profile + delete account), `/settings/security` (change password)
 
 ## Not in the scaffold yet

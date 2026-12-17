@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Yankho Kamphandule', 'email' => 'yancokamphandule@gmail.com'],
             ['name' => 'Rowland Gumulira', 'email' => 'gumulirarowland001@gmail.com'],
             ['name' => 'Prince Kamanga', 'email' => 'princekamanga1@gmail.com'],
+            ['name' => 'Nelson', 'email' => '167939211+Nlerealest@users.noreply.github.com'],
         ];
 
         foreach ($admins as $admin) {
