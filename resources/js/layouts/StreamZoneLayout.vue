@@ -2,7 +2,14 @@
 // The frame for every logged-in user page (hub, account, MovieNight). The header is the single navigation for the whole user side: logo/Home → /dashboard, Catalog → /movies, Start a night → /movies/upload, Account and Log out.
 
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Clapperboard, House, LogOut, Settings, Upload } from '@lucide/vue';
+import {
+    Clapperboard,
+    House,
+    LogOut,
+    Settings,
+    Upload,
+    Users,
+} from '@lucide/vue';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import StreamZoneLogo from '@/components/brand/StreamZoneLogo.vue';
@@ -45,6 +52,12 @@ const navItems: NavItem[] = [
         href: '/movies/upload',
         icon: Upload,
         isActive: () => isCurrentOrParentUrl('/movies/upload'),
+    },
+    {
+        title: 'Friends',
+        href: '/friends',
+        icon: Users,
+        isActive: () => isCurrentOrParentUrl('/friends'),
     },
 ];
 

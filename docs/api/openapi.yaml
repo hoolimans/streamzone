@@ -43,6 +43,8 @@ tags:
       description: Official library, previews and personal uploads
     - name: MovieNight — Rooms
       description: Watch rooms, invitations and the video player stream
+    - name: Friends
+      description: Friend requests, friends list and people search
     - name: User invitations
       description: Public link an admin shares so a new person can create a regular user account
     - name: Admin (Filament)
@@ -1058,6 +1060,120 @@ paths:
                 '410':
                     description: Invitation expired.
 
+    # ---------------------------------------------------------------------------
+    # Friends
+    # ---------------------------------------------------------------------------
+    /friends:
+        get:
+            tags: [Friends]
+            summary: Friends page (friends list, pending requests, people search)
+            description: |
+                Renders `pages/friends/Index.vue` with props `friends`, `incomingRequests`,
+                `outgoingRequests`, `search` and `searchResults`. Add `?search=term` to search people
+                by name or email (case-insensitive, up to 20 results, never yourself). Each result has
+                a `status`: none / request_sent / request_received / friends.
+            parameters:
+                - name: search
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                  example: charlie
+            responses:
+                '200':
+                    description: Inertia page `friends/Index`.
+                '302':
+                    $ref: '#/components/responses/RedirectToLogin'
+
+    /friends/requests:
+        post:
+            tags: [Friends]
+            summary: Send a friend request
+            description: |
+                Sends a pending friend request to `user_id`. If that person already has a pending
+                request to you, the two of you become friends immediately. Returns 422 for yourself,
+                an existing friend, an unknown user, or a duplicate pending request.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [user_id]
+                            properties:
+                                user_id:
+                                    type: integer
+                                    example: 2
+            responses:
+                '302':
+                    description: Redirect back (request sent, or auto-accepted an incoming request).
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+
+    /friends/requests/{friendRequest}/accept:
+        post:
+            tags: [Friends]
+            summary: Accept a friend request (receiver only)
+            parameters:
+                - name: friendRequest
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '302':
+                    description: Redirect back; a friendship is created in both directions.
+                '403':
+                    description: Not the receiver, or the request is not pending.
+
+    /friends/requests/{friendRequest}/decline:
+        post:
+            tags: [Friends]
+            summary: Decline a friend request (receiver only)
+            parameters:
+                - name: friendRequest
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '302':
+                    description: Redirect back.
+                '403':
+                    description: Not the receiver, or the request is not pending.
+
+    /friends/requests/{friendRequest}:
+        delete:
+            tags: [Friends]
+            summary: Cancel a pending friend request (sender only)
+            parameters:
+                - name: friendRequest
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '302':
+                    description: Redirect back; the request is deleted.
+                '403':
+                    description: Not the sender, or the request is not pending.
+
+    /friends/{friend}:
+        delete:
+            tags: [Friends]
+            summary: Remove a friend (both directions)
+            parameters:
+                - name: friend
+                  in: path
+                  required: true
+                  description: The friend's user id.
+                  schema:
+                      type: integer
+            responses:
+                '302':
+                    description: Redirect back; the friendship is removed.
+                '404':
+                    description: You are not friends with this user.
     # ---------------------------------------------------------------------------
     # User invitations
     # ---------------------------------------------------------------------------
