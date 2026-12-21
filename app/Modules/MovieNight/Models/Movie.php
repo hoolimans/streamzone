@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -68,6 +69,24 @@ class Movie extends Model
             'duration_seconds' => 'integer',
             'year' => 'integer',
         ];
+    }
+
+    /**
+     * Whenever a movie is deleted — from the admin panel (single or bulk delete),
+     * a test, or anywhere else — also remove its stored files so we don't leave
+     * orphaned videos and posters behind on disk.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Movie $movie): void {
+            if ($movie->video_path !== null) {
+                Storage::disk('local')->delete($movie->video_path);
+            }
+
+            if ($movie->poster_path !== null) {
+                Storage::disk('public')->delete($movie->poster_path);
+            }
+        });
     }
 
     /**
