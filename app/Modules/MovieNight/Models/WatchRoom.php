@@ -104,6 +104,16 @@ class WatchRoom extends Model
         return $this->hasMany(RoomInvitation::class, 'room_id');
     }
 
+    /**
+     * Chat messages posted in this room.
+     *
+     * @return HasMany<RoomMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(RoomMessage::class, 'room_id');
+    }
+
     public function isPersonal(): bool
     {
         return $this->kind === RoomKind::Personal;

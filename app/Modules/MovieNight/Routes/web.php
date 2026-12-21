@@ -2,6 +2,7 @@
 
 use App\Modules\MovieNight\Http\Controllers\User\MovieController;
 use App\Modules\MovieNight\Http\Controllers\User\RoomInvitationController;
+use App\Modules\MovieNight\Http\Controllers\User\RoomMessageController;
 use App\Modules\MovieNight\Http\Controllers\User\StreamController;
 use App\Modules\MovieNight\Http\Controllers\User\WatchRoomController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,9 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
         Route::get('/{watchRoom}/stream', [StreamController::class, 'room'])->name('stream');
         Route::patch('/{watchRoom}/playback', 'playback')->name('playback');
         Route::post('/{watchRoom}/end', 'end')->name('end');
+        Route::post('/{watchRoom}/messages', [RoomMessageController::class, 'store'])
+            ->middleware('throttle:room-chat')
+            ->name('messages.store');
     });
 
     Route::get('invitations/{token}', [RoomInvitationController::class, 'accept'])

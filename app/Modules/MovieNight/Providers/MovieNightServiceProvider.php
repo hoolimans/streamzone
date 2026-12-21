@@ -4,6 +4,7 @@
 
 namespace App\Modules\MovieNight\Providers;
 
+use App\Modules\MovieNight\Console\Commands\PurgeStalePersonalRooms;
 use App\Modules\MovieNight\Models\Movie;
 use App\Modules\MovieNight\Models\WatchRoom;
 use App\Modules\MovieNight\Policies\MoviePolicy;
@@ -17,6 +18,7 @@ class MovieNightServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        $this->commands([PurgeStalePersonalRooms::class]);
 
         Gate::policy(Movie::class, MoviePolicy::class);
         Gate::policy(WatchRoom::class, WatchRoomPolicy::class);

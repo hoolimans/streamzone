@@ -244,6 +244,27 @@ components:
                     type: string
                     nullable: true
                     example: /rooms/NIGHT-7K2QAB/stream
+                messages:
+                    type: array
+                    description: Latest 50 chat messages, oldest first.
+                    items:
+                        type: object
+                        properties:
+                            id:
+                                type: integer
+                            body:
+                                type: string
+                            user:
+                                type: object
+                                properties:
+                                    id:
+                                        type: integer
+                                    name:
+                                        type: string
+                            created_at:
+                                type: string
+                                format: date-time
+                                nullable: true
 
         ValidationError:
             type: object
@@ -956,6 +977,45 @@ paths:
                 '422':
                     $ref: '#/components/responses/ValidationFailed'
 
+    /rooms/{watchRoom}/messages:
+        post:
+            tags: [MovieNight — Rooms]
+            summary: Post a chat message in the room
+            description: |
+                Saves a message (max 500 characters) and broadcasts `RoomMessagePosted` on the room channel
+                ("room.{code}"). The host and active members may post; ended rooms return 409. Rate limited
+                to 20 messages per minute per user. Redirects back to the room — the latest 50 messages are
+                delivered in the room page props (`messages`).
+            parameters:
+                - name: watchRoom
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                  example: NIGHT-7K2QAB
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [body]
+                            properties:
+                                body:
+                                    type: string
+                                    maxLength: 500
+                                    example: Great goal!
+            responses:
+                '302':
+                    description: Redirect back to the room (message saved + broadcast).
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '409':
+                    description: Room has ended.
+                '422':
+                    $ref: '#/components/responses/ValidationFailed'
+                '429':
+                    description: Too many messages (20 per minute per user).
     /rooms/{watchRoom}/end:
         post:
             tags: [MovieNight — Rooms]

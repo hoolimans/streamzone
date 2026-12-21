@@ -34,6 +34,13 @@ export type RoomMemberSummary = {
     role: RoomRole;
 };
 
+export type RoomMessage = {
+    id: number;
+    body: string;
+    user: { id: number; name: string };
+    created_at: string | null;
+};
+
 export type RoomSummary = {
     code: string;
     name: string | null;

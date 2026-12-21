@@ -8,7 +8,12 @@ import { toast } from 'vue-sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { MovieSummary, RoomMemberSummary, RoomSummary } from '@/types';
+import type {
+    MovieSummary,
+    RoomMemberSummary,
+    RoomMessage,
+    RoomSummary,
+} from '@/types';
 
 const props = defineProps<{
     room: RoomSummary;
@@ -17,6 +22,9 @@ const props = defineProps<{
     isHost: boolean;
     shareUrl: string | null;
     streamUrl: string | null;
+    // Chat history from the backend (RoomMessageController stores new ones).
+    // The chat sidebar UI is the next frontend ticket (#11).
+    messages: RoomMessage[];
 }>();
 
 // A ref pointing at the <video> element in the template below (ref="videoEl").

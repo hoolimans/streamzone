@@ -9,9 +9,11 @@ use App\Models\User;
 use App\Modules\MovieNight\Actions\OpenWatchRoom;
 use App\Modules\MovieNight\Enums\RoomKind;
 use App\Modules\MovieNight\Enums\RoomStatus;
+use App\Modules\MovieNight\Jobs\PurgePersonalRoom;
 use App\Modules\MovieNight\Models\Movie;
 use App\Modules\MovieNight\Models\RoomInvitation;
 use App\Modules\MovieNight\Models\RoomMember;
+use App\Modules\MovieNight\Models\RoomMessage;
 use App\Modules\MovieNight\Models\WatchRoom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +51,31 @@ class WatchRoomController extends Controller
 
         abort_unless($user->can('view', $watchRoom), 404);
 
+        // Opening the room counts as "being here". The hourly sweeper uses
+        // last_seen_at to spot personal rooms nobody has visited for 30+ min.
+        $watchRoom->members()->where('user_id', $user->id)->update(['last_seen_at' => now()]);
+
         $watchRoom->load(['movie', 'host:id,name']);
+
+        // Latest 50 chat messages for this room, oldest first so the UI can
+        // simply append new live messages at the bottom.
+        $messages = $watchRoom->messages()
+            ->with('user:id,name')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get()
+            ->reverse()
+            ->values()
+            ->map(fn (RoomMessage $message): array => [
+                'id' => $message->id,
+                'body' => $message->body,
+                'user' => [
+                    'id' => $message->user->id,
+                    'name' => $message->user->name,
+                ],
+                'created_at' => $message->created_at?->toIso8601String(),
+            ])
+            ->all();
 
         $members = $watchRoom->members()
             ->with('user:id,name')
@@ -99,6 +125,7 @@ class WatchRoomController extends Controller
             'streamUrl' => $watchRoom->movie->video_path !== null
                 ? route('rooms.stream', ['watchRoom' => $watchRoom->code])
                 : null,
+            'messages' => $messages,
         ]);
     }
 
@@ -135,7 +162,8 @@ class WatchRoomController extends Controller
     }
 
     /**
-     * End the session. Personal uploads are purged in Phase 5.
+     * End the session. If it's a personal room, its upload and everything
+     * attached to it is queued for cleanup straight away.
      */
     public function end(WatchRoom $watchRoom): RedirectResponse
     {
@@ -147,6 +175,10 @@ class WatchRoomController extends Controller
             'ended_at' => now(),
             'state_updated_at' => now(),
         ])->save();
+
+        if ($watchRoom->isPersonal()) {
+            PurgePersonalRoom::dispatch($watchRoom->id);
+        }
 
         return to_route('movies.index');
     }
