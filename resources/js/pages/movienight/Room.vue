@@ -338,8 +338,9 @@ function onVideoReady(): void {
     void applyRemoteState();
 }
 
-// Periodic drift correction for guests: if we're slightly behind/ahead of the
-// host, nudge the playback speed; if we're way off, jump to the right spot.
+// Periodic drift correction for guests: if we're way off (e.g. our video
+// buffered late) jump straight to the host's spot; for tiny gaps nudge the
+// playback speed so the catch-up is invisible.
 let driftTimer: number | undefined;
 
 function correctDrift(): void {
@@ -355,13 +356,13 @@ function correctDrift(): void {
 
     const drift = video.currentTime - expectedPosition();
 
-    if (Math.abs(drift) > 2) {
+    if (Math.abs(drift) > 0.75) {
         video.currentTime = expectedPosition();
         video.playbackRate = 1;
-    } else if (drift > 0.4) {
-        video.playbackRate = 0.95; // ahead of the host — slow down a touch
-    } else if (drift < -0.4) {
-        video.playbackRate = 1.05; // behind the host — catch up
+    } else if (drift > 0.25) {
+        video.playbackRate = 0.92; // ahead of the host — slow down a touch
+    } else if (drift < -0.25) {
+        video.playbackRate = 1.08; // behind the host — catch up
     } else {
         video.playbackRate = 1;
     }
@@ -387,7 +388,7 @@ let roomChannel: RoomChannel | null = null;
 onMounted(() => {
     void scrollChatToBottom();
 
-    driftTimer = window.setInterval(correctDrift, 3000);
+    driftTimer = window.setInterval(correctDrift, 1500);
 
     if (!echo) {
         return;
