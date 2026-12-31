@@ -3,31 +3,31 @@
 namespace App\Modules\MovieNight\Events;
 
 use App\Modules\MovieNight\Models\RoomMessage;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Broadcasting\PresenceChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Broadcast when someone posts a chat message in a room.
  *
- * Right now broadcasting uses the configured BROADCAST_CONNECTION (log in
- * local dev). Once Reverb is wired up (#3), subscribed room pages will receive
- * this on the "room.{code}" channel and new comments will appear live.
+ * Broadcast over Reverb to the room's presence channel ("room.{code}"):
+ * Echo clients join with `echo.join('room.' + code)` and listen for
+ * `RoomMessagePosted` to append new messages live.
  */
-class RoomMessagePosted implements ShouldBroadcast
+class RoomMessagePosted implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(public RoomMessage $message) {}
 
     /**
-     * @return array<int, Channel>
+     * @return array<int, PresenceChannel>
      */
     public function broadcastOn(): array
     {
-        return [new Channel('room.'.$this->message->room->code)];
+        return [new PresenceChannel('room.'.$this->message->room->code)];
     }
 
     public function broadcastAs(): string

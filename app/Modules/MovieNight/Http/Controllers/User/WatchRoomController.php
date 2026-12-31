@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Modules\MovieNight\Actions\OpenWatchRoom;
 use App\Modules\MovieNight\Enums\RoomKind;
 use App\Modules\MovieNight\Enums\RoomStatus;
+use App\Modules\MovieNight\Events\PlaybackChanged;
+use App\Modules\MovieNight\Events\RoomEnded;
 use App\Modules\MovieNight\Jobs\PurgePersonalRoom;
 use App\Modules\MovieNight\Models\Movie;
 use App\Modules\MovieNight\Models\RoomInvitation;
@@ -158,6 +160,9 @@ class WatchRoomController extends Controller
 
         $watchRoom->save();
 
+        // Tell every other person in the room what the host just did.
+        PlaybackChanged::dispatch($watchRoom, $action);
+
         return back();
     }
 
@@ -175,6 +180,9 @@ class WatchRoomController extends Controller
             'ended_at' => now(),
             'state_updated_at' => now(),
         ])->save();
+
+        // Everyone's player should stop and show the "session ended" state.
+        RoomEnded::dispatch($watchRoom);
 
         if ($watchRoom->isPersonal()) {
             PurgePersonalRoom::dispatch($watchRoom->id);

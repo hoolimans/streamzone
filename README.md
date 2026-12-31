@@ -67,16 +67,16 @@ There is no single "correct" answer waiting in a tutorial. Try the obvious appro
 
 ## 🧩 Modules
 
-| Module                     | Status           | What it does                                                                                                                                                                                                                  |
-| -------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts & auth**        | ✅ scaffold      | Users register/login via Fortify (2FA + passkeys backend available), profile & password pages; separate admin accounts                                                                                                        |
-| **StreamZone hub**         | ✅ scaffold      | `/dashboard` — the logged-in home that showcases modules and links into them                                                                                                                                                  |
-| **MovieNight**             | 🚧 in progress   | Catalog with hover video previews, movie detail with preview player, personal upload → private room, invite links, room page with HTML5 player, host playback state, ephemeral-upload design, Filament admin resource + stats |
-| **Matches**                | 📋 planned       | Sports, competitions, teams, fixtures, scores, legal "where to watch"                                                                                                                                                         |
-| **Live chat / comments**   | 📋 planned       | Real-time match and room chat (Laravel Reverb + Echo)                                                                                                                                                                         |
-| **Friends**                | 🚧 backend ready | Friend requests (send / accept / decline / cancel), remove friend, people search, `/friends` page props — UI polish (#12) & "friends watching" presence next                                                                  |
-| **Notifications**          | 📋 planned       | Friend requests, match starting, replies                                                                                                                                                                                      |
-| **Admin panel (Filament)** | ✅ scaffold      | `/admin` on a separate admin guard: dashboard stats, official movie CRUD, and User Invitations (email invite → `/invite/{token}` → new user account)                                                                          |
+| Module                     | Status           | What it does                                                                                                                                                                                                                                                            |
+| -------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accounts & auth**        | ✅ scaffold      | Users register/login via Fortify (2FA + passkeys backend available), profile & password pages; separate admin accounts                                                                                                                                                  |
+| **StreamZone hub**         | ✅ scaffold      | `/dashboard` — the logged-in home that showcases modules and links into them                                                                                                                                                                                            |
+| **MovieNight**             | 🚧 in progress   | Catalog with hover video previews, preview player, personal upload → private room, invite links, HTML5 player, host controls + **live playback sync**, **live room chat**, **live presence** (Reverb + Echo), ephemeral-upload cleanup, Filament admin resource + stats |
+| **Matches**                | 📋 planned       | Sports, competitions, teams, fixtures, scores, legal "where to watch"                                                                                                                                                                                                   |
+| **Room chat**              | ✅ ready         | Real-time chat inside MovieNight watch rooms (Laravel Reverb + Echo). Match chat arrives with the Matches module                                                                                                                                                        |
+| **Friends**                | 🚧 backend ready | Friend requests (send / accept / decline / cancel), remove friend, people search, `/friends` page props — UI polish (#12) & "friends watching" presence next                                                                                                            |
+| **Notifications**          | 📋 planned       | Friend requests, match starting, replies                                                                                                                                                                                                                                |
+| **Admin panel (Filament)** | ✅ scaffold      | `/admin` on a separate admin guard: dashboard stats, official movie CRUD, and User Invitations (email invite → `/invite/{token}` → new user account)                                                                                                                    |
 
 Detailed specs live in [`docs/specs/movienight.md`](docs/specs/movienight.md).
 
@@ -84,18 +84,18 @@ Detailed specs live in [`docs/specs/movienight.md`](docs/specs/movienight.md).
 
 ## 🛠 Tech stack
 
-| Layer               | Tool                                                           |
-| ------------------- | -------------------------------------------------------------- |
-| Backend             | Laravel 13 (PHP 8.3+)                                          |
-| Frontend            | Vue 3 + TypeScript + Inertia.js + Tailwind CSS 4               |
-| Auth (users)        | Laravel Fortify                                                |
-| Admin panel         | Filament 5 (separate `admin` guard + `admins` table)           |
-| Database            | PostgreSQL 16/17                                               |
-| Streaming (now)     | HTML5 `<video>` + Range-enabled Laravel stream controller      |
-| Real-time (planned) | Laravel Reverb + Echo                                          |
-| API docs            | OpenAPI 3 spec + Swagger UI at `/api-docs`                     |
-| Checks              | Pint, PHPStan (Larastan), PHPUnit, vue-tsc, Vite+ (`vp check`) |
-| CI                  | GitHub Actions (Postgres service, PHP 8.4, Node 24)            |
+| Layer           | Tool                                                           |
+| --------------- | -------------------------------------------------------------- |
+| Backend         | Laravel 13 (PHP 8.3+)                                          |
+| Frontend        | Vue 3 + TypeScript + Inertia.js + Tailwind CSS 4               |
+| Auth (users)    | Laravel Fortify                                                |
+| Admin panel     | Filament 5 (separate `admin` guard + `admins` table)           |
+| Database        | PostgreSQL 16/17                                               |
+| Streaming (now) | HTML5 `<video>` + Range-enabled Laravel stream controller      |
+| Real-time       | Laravel Reverb + Echo (playback sync, chat, presence)          |
+| API docs        | OpenAPI 3 spec + Swagger UI at `/api-docs`                     |
+| Checks          | Pint, PHPStan (Larastan), PHPUnit, vue-tsc, Vite+ (`vp check`) |
+| CI              | GitHub Actions (Postgres service, PHP 8.4, Node 24)            |
 
 ---
 
@@ -151,19 +151,19 @@ Then open:
 
 ### Everyday commands
 
-| Command                               | What it does                                                  |
-| ------------------------------------- | ------------------------------------------------------------- |
-| `composer dev`                        | Runs Laravel server, Vite, queue worker and logs together     |
-| `composer test`                       | Pint format check + PHPStan + PHPUnit tests                   |
-| `composer lint`                       | Auto-format PHP with Pint                                     |
-| `npm run check` / `npm run check:fix` | Lint + format check / auto-fix for JS, TS, Vue, CSS, Markdown |
-| `npm run types:check`                 | `vue-tsc` type check for Vue + TypeScript                     |
-| `npm run build`                       | Production frontend build into `public/build`                 |
-| `php artisan migrate`                 | Run new migrations                                            |
-| `php artisan migrate:fresh --seed`    | Reset local database + reseed demo data                       |
-| `php artisan db:seed`                 | Seed accounts, admins and the demo movie catalog              |
-| `php artisan route:list`              | List every route                                              |
-| `php artisan test --filter=SomeTest`  | Run a single test                                             |
+| Command                               | What it does                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| `composer dev`                        | Runs Laravel server, Reverb (WebSockets), Vite, queue worker and logs together |
+| `composer test`                       | Pint format check + PHPStan + PHPUnit tests                                    |
+| `composer lint`                       | Auto-format PHP with Pint                                                      |
+| `npm run check` / `npm run check:fix` | Lint + format check / auto-fix for JS, TS, Vue, CSS, Markdown                  |
+| `npm run types:check`                 | `vue-tsc` type check for Vue + TypeScript                                      |
+| `npm run build`                       | Production frontend build into `public/build`                                  |
+| `php artisan migrate`                 | Run new migrations                                                             |
+| `php artisan migrate:fresh --seed`    | Reset local database + reseed demo data                                        |
+| `php artisan db:seed`                 | Seed accounts, admins and the demo movie catalog                               |
+| `php artisan route:list`              | List every route                                                               |
+| `php artisan test --filter=SomeTest`  | Run a single test                                                              |
 
 ---
 

@@ -102,7 +102,7 @@ const firstName = computed(() => user.value?.name?.split(' ')[0] ?? 'there');
                 </CardFooter>
             </Card>
 
-            <Card class="flex flex-col opacity-75">
+            <Card class="flex flex-col">
                 <CardHeader>
                     <div class="mb-2 flex items-center justify-between">
                         <span
@@ -110,18 +110,20 @@ const firstName = computed(() => user.value?.name?.split(' ')[0] ?? 'there');
                         >
                             <Users class="size-5" />
                         </span>
-                        <Badge variant="outline">Coming soon</Badge>
+                        <Badge>Available</Badge>
                     </div>
-                    <CardTitle>Friends &amp; Community</CardTitle>
+                    <CardTitle>Friends</CardTitle>
                     <CardDescription>
-                        Add friends, see who's watching what, and hang out with
-                        your crew around every match.
+                        Find people, send friend requests and build your crew
+                        for match days and movie nights.
                     </CardDescription>
                 </CardHeader>
                 <CardContent class="flex-1" />
                 <CardFooter>
-                    <Button variant="secondary" class="w-full" disabled>
-                        <Clock class="size-4" /> In the works
+                    <Button as-child variant="secondary" class="w-full">
+                        <Link href="/friends">
+                            Open Friends <ArrowRight class="size-4" />
+                        </Link>
                     </Button>
                 </CardFooter>
             </Card>

@@ -106,6 +106,6 @@ provider, and UI primitives in `resources/js/components/ui/`.
 
 ## Not in the scaffold yet
 
-Real video playback and signed stream URLs, Reverb presence/playback broadcasts, ephemeral
-cleanup job for personal uploads, friend invites + notifications, room chat, FFmpeg/HLS
-transcoding, feature tests for MovieNight, deletion of stored files when an admin deletes a movie.
+Matches module (sports/fixtures), live match chat, notifications, FFmpeg/HLS transcoding,
+production deployment and moderation tools. (Playback sync, room chat, presence, friends,
+user invitations, ephemeral-upload cleanup and MovieNight tests are in.)

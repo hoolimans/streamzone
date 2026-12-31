@@ -51,7 +51,7 @@ class RoomChatTest extends TestCase
 
         Event::assertDispatched(RoomMessagePosted::class, function (RoomMessagePosted $event) use ($message, $room): bool {
             return $event->message->is($message)
-                && $event->broadcastOn()[0]->name === 'room.'.$room->code
+                && $event->broadcastOn()[0]->name === 'presence-room.'.$room->code
                 && $event->broadcastAs() === 'RoomMessagePosted'
                 && $event->broadcastWith()['body'] === 'Hello everyone!'
                 && $event->broadcastWith()['user']['name'] === 'Member Person';
